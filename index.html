@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ProCredit MK — Accounts (Prototype)</title>
+  <style>
+    @font-face { font-family: "Maison Neue"; src: url("fonts/MaisonNeue-Light.otf") format("opentype"); font-weight: 300; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Maison Neue"; src: url("fonts/MaisonNeue-Book.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Maison Neue"; src: url("fonts/MaisonNeue-Medium.otf") format("opentype"); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Maison Neue"; src: url("fonts/MaisonNeue-Demi.otf") format("opentype"); font-weight: 600; font-style: normal; font-display: swap; }
+
+    :root {
+      --semantic-main-yellow: #ffd400;
+      --semantic-main-blue: #004f95;
+      --semantic-main-purple: #b70e77;
+      --semantic-main-green: #00855a;
+      --semantic-main-orange: #ec6502;
+      --semantic-main-red: #e53630;
+      --semantic-main-black: #000000;
+      --semantic-main-white: #ffffff;
+      --semantic-main-grey: #858585;
+      --semantic-text-primary: #1a1a1a;
+      --semantic-text-secondary: #707070;
+      --semantic-icon-primary: #1a1a1a;
+      --semantic-bg-primary: #ffffff;
+      --semantic-bg-secondary: #ebebeb;
+      --semantic-bg-tertiary: #fbfbfb;
+      --semantic-bg-card: #ffffff;
+      --semantic-bg-light-red: #f9f7f7;
+      --semantic-bg-filter: #0000004d;
+      --semantic-accent-primary: #1a1a1a;
+      --semantic-accent-primary-content: #ffffff;
+      --semantic-accent-secondary: #f3eeee;
+      --semantic-accent-secondary-content: #675e5e;
+      --semantic-border-hairline: #e0e0e0;
+      --semantic-border-default: #c2c2c2;
+      --semantic-status-success: #00855a;
+      --semantic-status-error: #d40e14;
+      --semantic-status-error-bg: #e53630;
+      --semantic-fill-blue: #377ead;
+      --semantic-fill-purple: #c33e90;
+      --semantic-fill-red: #ed615c;
+      --semantic-hover-light-red: #f3eeee;
+      --semantic-hover-primary-accent: #000000b8;
+      --semantic-hover-secondary-accent: #f7f4f4;
+      --semantic-hover-primary-bg: #f9f7f7;
+      --font-brand: "Maison Neue", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --weight-regular: 400;
+      --weight-medium: 500;
+      --weight-demi: 600;
+      --sidebar-w: 272px;
+      --header-h: 80px;
+      --context-h: 32px;
+      --radius-widget: 16px;
+      --letter-iban: 1.4px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: var(--font-brand);
+      font-weight: var(--weight-regular);
+      color: var(--semantic-text-primary);
+      background: var(--semantic-bg-secondary);
+      font-size: 14px;
+      line-height: 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+    img { display: block; max-width: 100%; }
+
+    .proto-bar {
+      height: 40px; background: var(--semantic-accent-primary); color: var(--semantic-accent-primary-content);
+      display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 12px;
+    }
+    .proto-bar strong { font-weight: var(--weight-demi); }
+    .proto-bar .sep { color: var(--semantic-main-grey); }
+    .proto-bar .spacer { flex: 1; }
+    .proto-bar .hint { color: #c2c2c2; }
+
+    .viewport {
+      height: calc(100vh - 40px); display: flex; justify-content: center; align-items: flex-start;
+      padding: 20px; overflow: auto; background: var(--semantic-bg-secondary);
+    }
+
+    .app {
+      width: 1440px; min-height: 1024px; background: var(--semantic-bg-tertiary);
+      display: grid; grid-template-columns: var(--sidebar-w) 1fr;
+      grid-template-rows: var(--header-h) var(--context-h) 1fr;
+      box-shadow: 0 0 0 1px var(--semantic-border-default); position: relative;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      grid-row: 1 / -1; background: var(--semantic-bg-primary);
+      border-right: 1px solid var(--semantic-border-hairline);
+      display: flex; flex-direction: column;
+    }
+    .sidebar-logo {
+      height: var(--header-h); display: flex; align-items: center; padding: 0 16px;
+      border-right: 1px solid var(--semantic-border-hairline); position: relative;
+    }
+    .sidebar-logo img.logo { height: 36px; width: auto; }
+    .sidebar-collapse {
+      position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+      width: 24px; height: 44px; border: 0; border-radius: 8px 0 0 8px;
+      background: var(--semantic-accent-secondary); display: grid; place-items: center; padding: 0;
+    }
+    .sidebar-collapse img { width: 8px; height: 12px; object-fit: contain; }
+    .menu { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .menu-item {
+      display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px;
+      border: 0; background: transparent; border-radius: 4px; text-align: left; width: 100%;
+      color: var(--semantic-text-primary); font-size: 16px; font-weight: var(--weight-regular);
+      line-height: 20px; position: relative;
+    }
+    .menu-item:hover { background: var(--semantic-hover-primary-bg); }
+    .menu-item.active {
+      background: var(--semantic-bg-light-red); font-weight: var(--weight-demi);
+      color: var(--semantic-main-red); border-left: 2px solid var(--semantic-main-red);
+      padding-left: 10px;
+    }
+    .menu-item .ico { width: 20px; height: 20px; flex-shrink: 0; display: grid; place-items: center; }
+    .menu-item .ico img { width: 20px; height: 20px; object-fit: contain; }
+    .menu-item.active .ico img { filter: none; }
+    .menu-item .trail { margin-left: auto; width: 24px; height: 24px; border-radius: 4px; background: var(--semantic-bg-secondary); display: grid; place-items: center; }
+    .menu-item .trail img { width: 7px; height: 12px; object-fit: contain; }
+
+    /* Header */
+    .header {
+      background: var(--semantic-bg-card); border-bottom: 1px solid var(--semantic-border-hairline);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 32px; gap: 24px;
+    }
+    .profile-switcher {
+      display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 16px;
+      border: 0; border-radius: 8px; background: var(--semantic-bg-light-red); max-width: 360px;
+    }
+    .profile-avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--semantic-fill-blue);
+      color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: var(--weight-demi);
+    }
+    .profile-copy { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+    .profile-copy .eyebrow { font-size: 14px; line-height: 14px; color: var(--semantic-text-secondary); }
+    .profile-copy .name { font-size: 16px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .header-nav { display: flex; align-items: center; gap: 24px; margin-left: auto; }
+    .header-links { display: flex; align-items: center; gap: 12px; }
+    .header-link {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px; border: 0; border-radius: 8px;
+      background: transparent; font-size: 16px; font-weight: var(--weight-demi); line-height: 20px; white-space: nowrap;
+    }
+    .header-link:hover { background: var(--semantic-hover-primary-bg); }
+    .header-link .ico { width: 24px; height: 24px; display: grid; place-items: center; position: relative; }
+    .header-link .ico img { width: 24px; height: 24px; }
+    .header-link .ico.ai { overflow: hidden; }
+    .header-link .ico.ai img { position: absolute; width: auto; height: auto; max-width: none; }
+    .header-link .ico.ai .ai-star-tr { inset: 10% 10% 75% 75%; }
+    .header-link .ico.ai .ai-star-tl { inset: 20% 65% 65% 20%; }
+    .header-link .ico.ai .ai-star-br { inset: 65% 20% 20% 65%; }
+    .header-link .ico.ai .ai-wand { inset: 30% 10% 10% 10%; }
+    .header-vdiv { width: 1px; height: 44px; background: var(--semantic-border-hairline); }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .header-icon-btn {
+      width: 48px; height: 48px; padding: 12px; border: 0; border-radius: 8px;
+      background: var(--semantic-accent-secondary); display: grid; place-items: center; position: relative;
+    }
+    .header-icon-btn:hover { background: var(--semantic-hover-secondary-accent); }
+    .header-icon-btn img { width: 24px; height: 24px; }
+    .header-badge {
+      position: absolute; top: 8px; left: 28px; min-width: 16px; height: 14px; padding: 1px 3px 2px;
+      border-radius: 20px; background: var(--semantic-status-error-bg); color: #fff;
+      font-size: 10px; font-weight: var(--weight-demi); line-height: 10px; display: grid; place-items: center;
+    }
+
+    .context {
+      background: var(--semantic-bg-tertiary); display: flex; align-items: flex-end;
+      padding: 0 32px 4px; font-size: 14px; font-weight: var(--weight-medium); color: var(--semantic-text-primary);
+    }
+
+    .main { padding: 12px 32px 32px; overflow: auto; background: var(--semantic-bg-tertiary); }
+    .widget {
+      background: var(--semantic-bg-card); border-radius: var(--radius-widget);
+      border: 1px solid var(--semantic-border-hairline); overflow: hidden; min-height: 378px;
+    }
+    .widget.detail { min-height: 825px; display: flex; flex-direction: column; }
+    .widget-header {
+      background: var(--semantic-bg-light-red); padding: 8px 24px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; min-height: 64px;
+    }
+    .widget-header h1 {
+      margin: 0; font-size: 24px; font-weight: var(--weight-demi); letter-spacing: -0.24px; line-height: 32px;
+    }
+    .widget-header .actions { display: flex; align-items: center; gap: 10px; }
+    .link-btn {
+      display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent;
+      padding: 12px; border-radius: 8px; font-size: 16px; font-weight: var(--weight-demi); line-height: 20px;
+    }
+    .link-btn:hover { background: var(--semantic-hover-primary-bg); }
+    .link-btn .plus {
+      font-size: 18px; font-weight: var(--weight-regular); line-height: 1; width: 14px; text-align: center;
+    }
+
+    .view-tabs {
+      display: flex; gap: 4px; align-items: center; padding: 4px;
+      border: 0.5px solid var(--semantic-border-default); border-radius: 8px;
+    }
+    .view-tabs .tab {
+      height: 32px; padding: 4px 16px; border: 0; border-radius: 5px; background: transparent;
+      font-size: 14px; font-weight: var(--weight-demi); line-height: 18px;
+    }
+    .view-tabs .tab.on { background: var(--semantic-accent-primary); color: #fff; }
+
+    .accounts-body { padding: 16px; }
+    .accounts-toolbar {
+      display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+    }
+    .accounts-toolbar .title-row {
+      flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
+      font-size: 16px; color: var(--semantic-accent-secondary-content); line-height: 20px;
+    }
+    .count-badge {
+      min-width: 18px; padding: 2px 3px; border-radius: 20px; background: var(--semantic-main-grey);
+      color: #fff; font-size: 12px; font-weight: var(--weight-demi); line-height: 14px; text-align: center;
+    }
+    .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+    .chip {
+      height: 34px; padding: 8px 16px; border: 0; border-radius: 32px;
+      background: var(--semantic-hover-light-red); font-size: 14px; font-weight: var(--weight-demi); line-height: 18px;
+    }
+    .chip:hover { background: var(--semantic-hover-secondary-accent); }
+    .chip.on { background: var(--semantic-accent-primary); color: #fff; }
+    .icon-btn {
+      width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent;
+      display: grid; place-items: center; padding: 0;
+    }
+    .icon-btn:hover { background: var(--semantic-hover-primary-bg); }
+    .icon-btn img { width: 16px; height: 16px; }
+
+    /* Table */
+    .acct-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .acct-table th {
+      height: 40px; background: var(--semantic-bg-secondary); text-align: left;
+      font-size: 13px; font-weight: var(--weight-demi); line-height: 14px; padding: 0 16px;
+      color: var(--semantic-text-primary); white-space: nowrap;
+    }
+    .acct-table th.num, .acct-table td.num { text-align: right; }
+    .acct-table tbody tr { cursor: pointer; }
+    .acct-table tbody tr:hover td { background: #f5f5f5; }
+    .acct-table td {
+      height: 64px; background: var(--semantic-bg-tertiary); padding: 4px 16px;
+      border-bottom: 0.5px solid var(--semantic-border-default); vertical-align: middle; position: relative;
+    }
+    .acct-name-cell { display: flex; align-items: center; gap: 12px; }
+    .flag {
+      width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+      background: var(--semantic-accent-secondary);
+    }
+    .acct-name { font-size: 14px; font-weight: var(--weight-medium); line-height: 14px; margin-bottom: 8px; }
+    .acct-num {
+      font-size: 14px; line-height: 14px; color: var(--semantic-text-secondary);
+      letter-spacing: var(--letter-iban); text-transform: uppercase; font-variant-numeric: tabular-nums;
+    }
+    .row-accent { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .amt { font-size: 16px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .amt .cur { margin-left: 4px; }
+    .status-tag {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 4px 12px; border-radius: 4px; background: var(--semantic-main-green);
+      color: #fff; font-size: 12px; font-weight: var(--weight-demi); line-height: 14px;
+    }
+    .status-tag.expired { background: var(--semantic-accent-primary); }
+    .status-tag.blocked { background: var(--semantic-status-error-bg); }
+
+    /* Detail split */
+    .split { display: flex; flex: 1; min-height: 0; }
+    .pane-left {
+      width: 540px; flex-shrink: 0; border-right: 1px solid var(--semantic-border-hairline);
+      padding: 16px 24px 24px; overflow: auto; background: var(--semantic-bg-primary);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .pane-right {
+      flex: 1; padding: 16px 24px 24px; overflow: auto; background: var(--semantic-bg-primary);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+
+    .acc-card {
+      background: var(--semantic-bg-card); border: 0.5px solid var(--semantic-border-default);
+      border-radius: 8px; overflow: hidden; cursor: pointer; padding-top: 4px;
+    }
+    .acc-card.selected { border: 1px solid var(--semantic-accent-primary); }
+    .acc-card .card-top { padding: 8px 0 0; }
+    .acc-card .line1 {
+      display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 16px; font-size: 14px; line-height: 14px;
+    }
+    .acc-card .line1 .ccy { font-weight: var(--weight-demi); }
+    .acc-card .line1 .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--semantic-text-primary); }
+    .acc-card .line1 .type { flex: 1; }
+    .acc-card .check { width: 24px; height: 24px; }
+    .acc-card .balance-row {
+      display: flex; align-items: center; gap: 8px; padding: 0 16px; margin-top: 8px;
+    }
+    .acc-card .balance {
+      font-size: 24px; font-weight: var(--weight-demi); line-height: 32px;
+      font-variant-numeric: tabular-nums;
+    }
+    .acc-card .balance .dec { font-size: 18px; letter-spacing: -0.135px; line-height: 24px; }
+    .acc-card .iban-row {
+      display: flex; align-items: center; gap: 4px; padding: 12px 16px 16px;
+      font-size: 14px; color: var(--semantic-text-secondary); letter-spacing: var(--letter-iban);
+      text-transform: uppercase; font-variant-numeric: tabular-nums;
+    }
+    .acc-card .iban-row button { border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
+    .acc-card .iban-row img { width: 16px; height: 16px; }
+    .acc-card .meta-rows { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 8px; }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .meta-row .k { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: var(--weight-demi); }
+    .meta-row .k img { width: 16px; height: 16px; }
+    .meta-row .v { font-size: 16px; font-weight: var(--weight-demi); font-variant-numeric: tabular-nums; }
+    .meta-row .v .ccy { font-size: 14px; margin-left: 4px; }
+    .interest {
+      display: flex; align-items: center; gap: 4px; padding: 0 16px 8px; height: 28px; font-size: 14px;
+    }
+    .interest strong { font-weight: var(--weight-demi); }
+    .related { padding: 8px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .related > .label { font-size: 14px; font-weight: var(--weight-demi); color: var(--semantic-text-secondary); }
+    .related-item {
+      display: flex; align-items: center; gap: 12px; padding: 14px 12px;
+      background: var(--semantic-accent-secondary); border-radius: 8px; border: 0; width: 100%; text-align: left;
+    }
+    .related-item .mc { width: 28px; height: 18px; flex-shrink: 0; }
+    .related-item .title { font-size: 14px; font-weight: var(--weight-demi); white-space: nowrap; }
+    .related-item .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .related-item .pan {
+      font-size: 13px; color: var(--semantic-text-secondary); letter-spacing: 2.08px;
+      text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .related-item .chev { width: 16px; height: 16px; flex-shrink: 0; }
+    .pattern { height: 16px; width: 100%; }
+    .card-action { padding: 4px; }
+    .card-action button {
+      width: 100%; min-height: 32px; border: 0; border-radius: 4px;
+      background: var(--semantic-accent-secondary); font-size: 14px; font-weight: var(--weight-demi); padding: 4px 8px;
+    }
+    .card-action button:hover { background: var(--semantic-hover-secondary-accent); }
+
+    .squares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .square {
+      min-height: 78px; border: 0; border-radius: 8px; background: var(--semantic-accent-secondary);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      padding: 14px 8px; font-size: 14px; font-weight: var(--weight-demi); line-height: 14px; text-align: center;
+    }
+    .square:hover { background: var(--semantic-hover-secondary-accent); }
+    .square.primary { background: var(--semantic-accent-primary); color: #fff; }
+    .square.primary:hover { background: var(--semantic-hover-primary-accent); }
+    .square img { width: 28px; height: 28px; }
+    .square.primary img { filter: brightness(0) invert(1); }
+
+    .txn-head { display: flex; align-items: center; justify-content: space-between; height: 32px; }
+    .txn-head h3 { margin: 0; font-size: 14px; font-weight: var(--weight-demi); line-height: 18px; }
+    .show-all {
+      display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent;
+      padding: 5px 8px; border-radius: 4px; font-size: 14px; font-weight: var(--weight-medium);
+    }
+    .show-all:hover { background: var(--semantic-hover-primary-bg); }
+    .show-all img { width: 8px; height: 12px; object-fit: contain; }
+    .section-h {
+      height: 32px; background: var(--semantic-bg-secondary); border-radius: 4px;
+      display: flex; align-items: center; padding: 0 16px; font-size: 13px; font-weight: var(--weight-demi);
+      margin-top: 8px;
+    }
+    .txn {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .txn .avatar {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--semantic-bg-secondary);
+      display: grid; place-items: center; flex-shrink: 0; overflow: hidden;
+    }
+    .txn .avatar img {
+      width: 18px; height: 18px; object-fit: contain; object-position: center; flex-shrink: 0;
+    }
+    .txn .body {
+      flex: 1; min-width: 0; display: flex; gap: 16px; padding: 16px 0;
+      border-bottom: 0.5px solid var(--semantic-border-default);
+    }
+    .txn .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .txn .t { font-size: 16px; font-weight: var(--weight-demi); line-height: 20px; }
+    .txn .s { font-size: 14px; color: var(--semantic-text-secondary); line-height: 18px; }
+    .txn .right { text-align: right; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    .txn .a { font-size: 16px; font-weight: var(--weight-demi); line-height: 20px; white-space: nowrap; }
+    .txn .a .sm { font-size: 14px; }
+    .txn .a.in { color: var(--semantic-status-success); }
+    .txn .a.fail { color: var(--semantic-status-error); }
+    .txn .d { font-size: 14px; color: var(--semantic-text-secondary); line-height: 18px; }
+
+    .toast {
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: var(--semantic-accent-primary); color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: var(--weight-medium); display: none; z-index: 60;
+    }
+    .toast.show { display: block; }
+
+    .scrim {
+      position: absolute; inset: 0; background: var(--semantic-bg-filter);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .scrim.open { display: flex; }
+    .modal {
+      width: 400px; background: var(--semantic-bg-card); border-radius: 12px; padding: 24px;
+      box-shadow: 0 1px 2px #00000021;
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 18px; font-weight: var(--weight-demi); }
+    .modal .hint { font-size: 13px; color: var(--semantic-text-secondary); margin-bottom: 16px; }
+    .modal .field {
+      border: 1px solid var(--semantic-border-hairline); border-radius: 8px; padding: 12px;
+      margin-bottom: 8px; background: var(--semantic-bg-tertiary);
+    }
+    .modal .field .k { font-size: 11px; color: var(--semantic-text-secondary); }
+    .modal .field .v { margin-top: 6px; font-size: 16px; font-weight: var(--weight-demi); display: flex; justify-content: space-between; align-items: center; }
+    .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .btn {
+      height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--semantic-border-default);
+      background: var(--semantic-bg-primary); font-size: 13px; font-weight: var(--weight-demi);
+    }
+    .btn.primary { background: var(--semantic-accent-primary); border-color: var(--semantic-accent-primary); color: #fff; }
+    .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+    .cards-placeholder {
+      padding: 48px 24px; text-align: center; color: var(--semantic-text-secondary);
+    }
+
+    @media (max-width: 1280px) {
+      .viewport { padding: 0; }
+      .app { width: 100%; min-height: 100%; box-shadow: none; }
+      .pane-left { width: 42%; min-width: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <strong>ProCredit MK</strong>
+    <span class="sep">·</span>
+    <span>Clickable prototype · Accounts</span>
+    <span class="sep">·</span>
+    <span id="routeLabel">/accounts · table</span>
+    <div class="spacer"></div>
+    <span class="hint">Table ↔ Detailed · filters · account select · copy · related cards</span>
+  </div>
+
+  <div class="viewport">
+    <div class="app" id="app">
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <img class="logo" src="assets/procredit-logo.png?v=2" alt="ProCredit Bank" width="178" height="36" />
+          <button class="sidebar-collapse" type="button" aria-label="Collapse sidebar" data-action="toast" data-msg="Sidebar collapse (out of scope)">
+            <img src="assets/icon-collapse.svg" alt="" />
+          </button>
+        </div>
+        <nav class="menu" id="sideMenu">
+          <button class="menu-item" type="button" data-nav="dashboard"><span class="ico"><img src="assets/icon-nav-dashboard.svg" alt="" /></span>Dashboard</button>
+          <button class="menu-item active" type="button" data-nav="accounts"><span class="ico"><img src="assets/icon-nav-accounts.svg" alt="" /></span>Accounts</button>
+          <button class="menu-item" type="button" data-nav="cards"><span class="ico"><img src="assets/icon-nav-cards.svg" alt="" /></span>Cards</button>
+          <button class="menu-item" type="button" data-action="toast" data-msg="Transfers (out of scope)"><span class="ico"><img src="assets/icon-nav-transfers.svg" alt="" /></span>Transfers<span class="trail"><img src="assets/icon-chevron-menu.svg" alt="" /></span></button>
+          <button class="menu-item" type="button" data-action="toast" data-msg="Deposits & savings (out of scope)"><span class="ico"><img src="assets/icon-nav-deposits.svg" alt="" /></span>Deposits &amp; savings</button>
+          <button class="menu-item" type="button" data-action="toast" data-msg="Credits & loans (out of scope)"><span class="ico"><img src="assets/icon-nav-credits.svg" alt="" /></span>Credits &amp; loans</button>
+          <button class="menu-item" type="button" data-action="toast" data-msg="Reports & statements (out of scope)"><span class="ico"><img src="assets/icon-nav-reports.svg" alt="" /></span>Reports &amp; statements</button>
+          <button class="menu-item" type="button" data-action="toast" data-msg="Service packages (out of scope)"><span class="ico"><img src="assets/icon-nav-packages.svg" alt="" /></span>Service packages<span class="trail"><img src="assets/icon-external.svg" alt="" /></span></button>
+        </nav>
+      </aside>
+
+      <header class="header">
+        <button class="profile-switcher" type="button" data-action="toast" data-msg="Profile switcher">
+          <span class="profile-avatar">KM</span>
+          <span class="profile-copy">
+            <span class="eyebrow">Business banking</span>
+            <span class="name">Karolina Malevska LLC</span>
+          </span>
+          <img src="assets/header-chevron.svg" alt="" width="14" height="8" />
+        </button>
+        <div class="header-nav">
+          <div class="header-links">
+            <button class="header-link" type="button" data-action="toast" data-msg="AI insights">
+              <span class="ico ai" aria-hidden="true">
+                <img class="ai-star-tr" src="assets/header-ai-1.svg" alt="" />
+                <img class="ai-star-tl" src="assets/header-ai-2.svg" alt="" />
+                <img class="ai-star-br" src="assets/header-ai-3.svg" alt="" />
+                <img class="ai-wand" src="assets/header-ai-4.svg" alt="" />
+              </span>
+              AI insights
+            </button>
+            <span class="header-vdiv" aria-hidden="true"></span>
+            <button class="header-link" type="button" data-action="toast" data-msg="Branches & ATMs">
+              <span class="ico"><img src="assets/header-location.svg" alt="" width="24" height="24" /></span>
+              Branches &amp; ATMs
+            </button>
+            <span class="header-vdiv" aria-hidden="true"></span>
+            <button class="header-link" type="button" data-action="toast" data-msg="Help & Support">
+              <span class="ico"><img src="assets/header-help.svg" alt="" width="24" height="24" /></span>
+              Help &amp; Support
+            </button>
+            <span class="header-vdiv" aria-hidden="true"></span>
+          </div>
+          <div class="header-actions">
+            <button class="header-icon-btn" type="button" aria-label="Hide balances" data-action="toggle-balances">
+              <img src="assets/header-eye-hide.svg" alt="" width="24" height="24" />
+            </button>
+            <button class="header-icon-btn" type="button" aria-label="Messages" data-action="toast" data-msg="3 messages">
+              <img src="assets/header-mail.svg" alt="" width="24" height="24" />
+              <span class="header-badge">3</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="context" id="contextLabel">Accounts</div>
+      <main class="main"><div id="widget"></div></main>
+      <div class="scrim" id="scrim" role="dialog" aria-modal="true"></div>
+      <div class="toast" id="toast">Copied</div>
+    </div>
+  </div>
+
+  <script>
+    const accounts = [
+      {
+        id: "acc-current",
+        name: "Current account",
+        type: "Current",
+        filter: "current",
+        number: "380777050800140",
+        currency: "MKD",
+        flag: "mkd",
+        accent: "var(--semantic-fill-blue)",
+        total: "11.234,00",
+        reserved: "7.890,00",
+        available: "1.234,00",
+        status: "Active",
+        interest: null,
+        cards: [
+          { id: "card-1", name: "Business debit card", last4: "7272", status: "Expired", statusClass: "expired" },
+          { id: "card-2", name: "Business debit card", last4: "7272", status: "Blocked", statusClass: "blocked" },
+        ],
+      },
+      {
+        id: "acc-saving",
+        name: "Saving account",
+        type: "Saving",
+        filter: "saving",
+        number: "380777050800140",
+        currency: "MKD",
+        flag: "mkd",
+        accent: "var(--semantic-fill-purple)",
+        total: "12.345,00",
+        reserved: "8.765,00",
+        available: "4.321,00",
+        status: "Active",
+        interest: "4%",
+        cards: [],
+      },
+      {
+        id: "acc-cl",
+        name: "Credit line account",
+        type: "Credit line",
+        filter: "credit",
+        number: "380777050800140",
+        currency: "EUR",
+        flag: "eur",
+        accent: "var(--semantic-fill-red)",
+        total: "13.456,00",
+        reserved: "9.876,00",
+        available: "5.678,00",
+        status: "Active",
+        interest: "4%",
+        cards: [],
+        detailBalance: "120.000,00",
+        detailCurrency: "MKD",
+        detailFlag: "mkd",
+      },
+    ];
+
+    const txns = {
+      Today: [
+        { title: "Transfer registered", sub: "Bank processing", amount: "100,00 MKD", kind: "pending", icon: "pending", time: null },
+        { title: "Receive", sub: "Purpose of payment", amount: "+ 100,00 MKD", kind: "in", icon: "in", time: "14:40" },
+        { title: "Utility payment", sub: "Energjia Elektrike FSHU", amount: "– 100,00 MKD", kind: "out", icon: "utility", time: "12:05" },
+      ],
+      Yesterday: [
+        { title: "Receive", sub: "Purpose of payment", amount: "+ 100,00 MKD", kind: "in", icon: "in", time: "14:40" },
+        { title: "Utility payment", sub: "Energjia Elektrike FSHU", amount: "– 100,00 MKD", kind: "out", icon: "utility", time: "12:05" },
+        { title: "Transaction failed", sub: "Purpose of payment", amount: "100,00 MKD", kind: "fail", icon: "failed", time: "15:47" },
+        { title: "Receive", sub: "Purpose of payment", amount: "– 100,00 MKD", kind: "out", icon: "in", time: "14:40" },
+      ],
+    };
+
+    let view = "table"; // table | detailed | cards
+    let filter = "all";
+    let selectedId = "acc-current";
+    let hideBalances = false;
+    let modal = null;
+
+    const $ = (sel, el = document) => el.querySelector(sel);
+    const widget = () => $("#widget");
+    const acc = (id) => accounts.find((a) => a.id === id);
+    const flagSrc = (f) => f === "eur" ? "assets/flag-eur-table.png" : "assets/flag-mkd-table.png";
+    const iconTxn = (k) => ({ pending: "assets/icon-txn-pending.svg", in: "assets/icon-txn-in.svg", utility: "assets/icon-txn-utility.svg", failed: "assets/icon-txn-failed.svg" }[k]);
+
+    function toast(msg) {
+      const t = $("#toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1600);
+    }
+
+    function setRoute(path) { $("#routeLabel").textContent = path; }
+
+    function money(str) {
+      if (hideBalances) return "••••••";
+      return str;
+    }
+
+    function formatAmt(a, field) {
+      const val = money(a[field]);
+      if (hideBalances) return `<span class="amt">${val}</span>`;
+      if (a.currency === "EUR") return `<span class="amt">€ ${val}</span>`;
+      return `<span class="amt">${val} <span class="cur">${a.currency}</span></span>`;
+    }
+
+    function filteredAccounts() {
+      if (filter === "all") return accounts;
+      return accounts.filter((a) => a.filter === filter);
+    }
+
+    function viewToggle(active) {
+      return `
+        <div class="view-tabs" role="tablist" aria-label="Accounts view">
+          <button class="tab ${active === "table" ? "on" : ""}" type="button" data-view="table" role="tab">Table view</button>
+          <button class="tab ${active === "detailed" ? "on" : ""}" type="button" data-view="detailed" role="tab">Detailed view</button>
+        </div>`;
+    }
+
+    function filterChips(counts) {
+      const items = [
+        { id: "all", label: "All accounts" },
+        { id: "current", label: "Current accounts" },
+        { id: "saving", label: "Saving accounts" },
+        { id: "credit", label: "Credit line accounts" },
+      ];
+      return items.map((f) => `
+        <button class="chip ${filter === f.id ? "on" : ""}" type="button" data-filter="${f.id}">${f.label}</button>
+      `).join("");
+    }
+
+    function widgetChrome(title, activeView, { showOpenAccount = true } = {}) {
+      return `
+        <div class="widget-header">
+          <h1>${title}</h1>
+          <div class="actions">
+            ${showOpenAccount ? `
+            <button class="link-btn" type="button" data-action="toast" data-msg="Open current account (out of scope)">
+              <span class="plus" aria-hidden="true">+</span> Open current account
+            </button>` : ""}
+            ${viewToggle(activeView)}
+          </div>
+        </div>`;
+    }
+
+    function renderTable() {
+      setRoute("/accounts · table");
+      $("#contextLabel").textContent = "Accounts";
+      const rows = filteredAccounts();
+      widget().innerHTML = `
+        <div class="widget">
+          ${widgetChrome("Accounts", "table")}
+          <div class="accounts-body">
+            <div class="accounts-toolbar">
+              <div class="title-row">All accounts <span class="count-badge">${accounts.length}</span></div>
+              <div class="chips">${filterChips()}</div>
+            </div>
+            <table class="acct-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th class="num">Total balance</th>
+                  <th class="num">Reserved funds</th>
+                  <th class="num">Available balance</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((a) => `
+                  <tr data-open-account="${a.id}">
+                    <td>
+                      <span class="row-accent" style="background:${a.accent}"></span>
+                      <div class="acct-name-cell">
+                        <img class="flag" src="${flagSrc(a.flag)}" alt="" width="28" height="28" />
+                        <div>
+                          <div class="acct-name">${a.name}</div>
+                          <div class="acct-num">${a.number}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="num">${formatAmt(a, "total")}</td>
+                    <td class="num">${formatAmt(a, "reserved")}</td>
+                    <td class="num">${formatAmt(a, "available")}</td>
+                    <td><span class="status-tag">${a.status}</span></td>
+                  </tr>
+                `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--semantic-text-secondary);padding:40px">No accounts in this filter</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+      bind();
+    }
+
+    function amountParts(str) {
+      const [main, dec] = str.split(",");
+      return `<span>${money(main)}</span><span class="dec">,${hideBalances ? "••" : (dec || "00")}</span>`;
+    }
+
+    function accountCard(a, selected) {
+      const bal = a.detailBalance || a.total;
+      const ccy = a.detailCurrency || a.currency;
+      const fl = a.detailFlag || a.flag;
+      const expanded = selected;
+      return `
+        <div class="acc-card ${selected ? "selected" : ""}" data-select-account="${a.id}">
+          <div class="card-top">
+            <div class="line1">
+              <span class="ccy">${ccy}</span>
+              <span class="dot" aria-hidden="true"></span>
+              <span class="type">${a.name}</span>
+            </div>
+            <div class="balance-row">
+              <img class="flag" src="${flagSrc(fl)}" alt="" width="28" height="28" />
+              <div class="balance">${amountParts(bal)}</div>
+            </div>
+            <div class="iban-row">
+              <span>${a.number}</span>
+              <button type="button" data-action="copy-iban" data-iban="${a.number}" aria-label="Copy account number">
+                <img src="assets/icon-copy.svg" alt="" />
+              </button>
+            </div>
+            ${expanded ? `
+              <div class="meta-rows">
+                <div class="meta-row">
+                  <div class="k">Reserved funds <img src="assets/icon-info.svg" alt="" /></div>
+                  <div class="v">${money(a.reserved)}<span class="ccy">${a.currency}</span></div>
+                </div>
+                <div class="meta-row">
+                  <div class="k">Available balance</div>
+                  <div class="v">${money(a.available)}<span class="ccy">${a.currency}</span></div>
+                </div>
+              </div>
+            ` : (a.interest ? `<div class="interest">Yearly interest rate: <strong>${a.interest}</strong></div>` : "")}
+          </div>
+          <div class="pattern" style="background:${a.accent}"></div>
+          ${expanded || a.filter === "credit" ? `
+            <div class="card-action">
+              <button type="button" data-action="account-details" data-id="${a.id}">Open account details</button>
+            </div>
+          ` : ""}
+        </div>`;
+    }
+
+    function txnRow(t) {
+      const cls = t.kind === "in" ? "in" : t.kind === "fail" ? "fail" : "";
+      const [main, rest] = t.amount.includes(" MKD")
+        ? [t.amount.replace(" MKD", "").replace(/(\d),/, "$1,"), " MKD"]
+        : [t.amount, ""];
+      return `
+        <div class="txn">
+          <div class="avatar"><img src="${iconTxn(t.icon)}" alt="" /></div>
+          <div class="body">
+            <div class="copy">
+              <div class="t">${t.title}</div>
+              <div class="s">${t.sub}</div>
+            </div>
+            <div class="right">
+              <div class="a ${cls}">${hideBalances ? "••••" : main}<span class="sm">${hideBalances ? "" : rest}</span></div>
+              ${t.time ? `<div class="d">${t.time}</div>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderDetailed() {
+      setRoute("/accounts · detailed");
+      $("#contextLabel").textContent = "Accounts";
+      const list = filteredAccounts();
+      const selected = acc(selectedId) || list[0] || accounts[0];
+      if (selected) selectedId = selected.id;
+
+      widget().innerHTML = `
+        <div class="widget detail">
+          ${widgetChrome("Accounts", "detailed", { showOpenAccount: false })}
+          <div class="split">
+            <div class="pane-left">
+              <div class="accounts-toolbar" style="margin:0">
+                <div class="title-row">My accounts <span class="count-badge">${accounts.length}</span></div>
+              </div>
+              <div class="chips">${filterChips()}</div>
+              ${list.map((a) => accountCard(a, a.id === selectedId)).join("") || `<div class="cards-placeholder">No accounts in this filter</div>`}
+            </div>
+            <div class="pane-right">
+              <div class="squares">
+                <button class="square primary" type="button" data-action="toast" data-msg="Domestic payment">
+                  <img src="assets/icon-sq-domestic.svg" alt="" />
+                  Domestic<br />payment
+                </button>
+                <button class="square" type="button" data-action="toast" data-msg="Between own accounts">
+                  <img src="assets/icon-sq-own.svg" alt="" />
+                  Between own accounts
+                </button>
+                <button class="square" type="button" data-action="toast" data-msg="Account management">
+                  <img src="assets/icon-sq-manage.svg" alt="" />
+                  Account management
+                </button>
+              </div>
+              <div>
+                <div class="txn-head">
+                  <h3>Transactions</h3>
+                  <button class="show-all" type="button" data-action="toast" data-msg="Show all transactions">
+                    Show all <img src="assets/icon-chevron-sm.svg" alt="" />
+                  </button>
+                </div>
+                ${Object.entries(txns).map(([day, items]) => `
+                  <div class="section-h">${day}</div>
+                  ${items.map(txnRow).join("")}
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>`;
+      bind();
+    }
+
+    function renderCards() {
+      setRoute("/cards");
+      $("#contextLabel").textContent = "Cards";
+      widget().innerHTML = `
+        <div class="widget">
+          <div class="widget-header"><h1>Cards</h1></div>
+          <div class="cards-placeholder">
+            Cards screen is not in this Figma starting flow.<br />
+            Use the sidebar <strong>Accounts</strong> item or related cards from Detailed view.
+          </div>
+        </div>`;
+      bind();
+    }
+
+    function renderModal() {
+      const scrim = $("#scrim");
+      if (!modal) {
+        scrim.classList.remove("open");
+        scrim.innerHTML = "";
+        return;
+      }
+      const c = accounts.flatMap((a) => a.cards).find((x) => x.id === modal.cardId);
+      scrim.classList.add("open");
+      scrim.innerHTML = `
+        <div class="modal">
+          <h3>Card details</h3>
+          <p class="hint">${c ? c.name : "Card"} · status ${c ? c.status : ""}</p>
+          <div class="field"><div class="k">PAN</div><div class="v">•••• •••• •••• ${c ? c.last4 : "••••"} <button class="btn sm" type="button" data-action="toast" data-msg="PAN copied">Copy</button></div></div>
+          <div class="field"><div class="k">Status</div><div class="v">${c ? c.status : ""}</div></div>
+          <div class="foot">
+            <button class="btn primary" type="button" data-action="close-modal">Done</button>
+          </div>
+        </div>`;
+      bind();
+    }
+
+    function setActiveNav(nav) {
+      document.querySelectorAll("#sideMenu .menu-item[data-nav]").forEach((el) => {
+        el.classList.toggle("active", el.getAttribute("data-nav") === nav);
+      });
+    }
+
+    function render() {
+      if (view === "cards") {
+        setActiveNav("cards");
+        renderCards();
+      } else if (view === "detailed") {
+        setActiveNav("accounts");
+        renderDetailed();
+      } else {
+        setActiveNav("accounts");
+        renderTable();
+      }
+      renderModal();
+    }
+
+    function bind() {
+      document.querySelectorAll("[data-view]").forEach((el) => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          view = el.getAttribute("data-view");
+          render();
+        };
+      });
+      document.querySelectorAll("[data-filter]").forEach((el) => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          filter = el.getAttribute("data-filter");
+          const first = filteredAccounts()[0];
+          if (first && view === "detailed") selectedId = first.id;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-open-account]").forEach((el) => {
+        el.onclick = () => {
+          selectedId = el.getAttribute("data-open-account");
+          view = "detailed";
+          render();
+        };
+      });
+      document.querySelectorAll("[data-select-account]").forEach((el) => {
+        el.onclick = (e) => {
+          if (e.target.closest("[data-action]")) return;
+          selectedId = el.getAttribute("data-select-account");
+          render();
+        };
+      });
+      document.querySelectorAll("[data-nav]").forEach((el) => {
+        el.onclick = () => {
+          const n = el.getAttribute("data-nav");
+          if (n === "accounts") { view = "table"; filter = "all"; modal = null; render(); }
+          else if (n === "cards") { view = "cards"; modal = null; render(); }
+          else toast("Dashboard (out of scope)");
+        };
+      });
+      document.querySelectorAll("[data-action]").forEach((el) => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          const action = el.getAttribute("data-action");
+          if (action === "toast") toast(el.getAttribute("data-msg") || "OK");
+          if (action === "copy-iban") toast("Account number copied");
+          if (action === "toggle-balances") { hideBalances = !hideBalances; toast(hideBalances ? "Balances hidden" : "Balances shown"); render(); }
+          if (action === "account-details") toast("Account details (out of scope)");
+          if (action === "open-card") { modal = { cardId: el.getAttribute("data-card") }; renderModal(); }
+          if (action === "close-modal") { modal = null; renderModal(); }
+        };
+      });
+      $("#scrim")?.addEventListener("click", (e) => {
+        if (e.target.id === "scrim") { modal = null; renderModal(); }
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
