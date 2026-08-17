@@ -79,6 +79,14 @@
     .proto-bar .sep { color: var(--semantic-main-grey); }
     .proto-bar .spacer { flex: 1; }
     .proto-bar .hint { color: #c2c2c2; }
+    .proto-bar .route {
+      font-variant-numeric: tabular-nums; color: var(--semantic-main-white); font-weight: var(--weight-medium);
+    }
+    .proto-bar .copy-route {
+      height: 24px; padding: 0 8px; border: 1px solid var(--semantic-border-default); border-radius: 999px;
+      background: transparent; color: var(--semantic-accent-primary-content); font-size: 11px; font-weight: var(--weight-demi);
+    }
+    .proto-bar .copy-route:hover { background: #ffffff22; }
 
     .viewport {
       height: calc(100vh - 40px); display: flex; justify-content: center; align-items: flex-start;
@@ -442,9 +450,10 @@
     <span class="sep">·</span>
     <span>Clickable prototype · Accounts</span>
     <span class="sep">·</span>
-    <span id="routeLabel">/accounts · table</span>
+    <span class="route" id="routeLabel">?screen=accounts-table</span>
+    <button type="button" class="copy-route" id="copyRoute">Copy screen link</button>
     <div class="spacer"></div>
-    <span class="hint">Table ↔ Detailed · filters · account select · copy · related cards</span>
+    <span class="hint">Each screen has its own URL for independent stats</span>
   </div>
 
   <div class="viewport">
@@ -596,6 +605,7 @@
     let selectedId = "acc-current";
     let hideBalances = false;
     let modal = null;
+    let applyingUrl = false;
 
     const $ = (sel, el = document) => el.querySelector(sel);
     const widget = () => $("#widget");
@@ -610,7 +620,89 @@
       setTimeout(() => t.classList.remove("show"), 1600);
     }
 
-    function setRoute(path) { $("#routeLabel").textContent = path; }
+    function currentRoute() {
+      if (view === "cards") {
+        return {
+          search: "?screen=cards",
+          title: "Cards | ProCredit MK",
+          path: "/cards",
+        };
+      }
+      if (view === "detailed") {
+        const params = new URLSearchParams({ screen: "accounts-detailed", account: selectedId });
+        if (filter !== "all") params.set("filter", filter);
+        const a = acc(selectedId);
+        return {
+          search: `?${params.toString()}`,
+          title: `Accounts · Detailed · ${a ? a.name : "Account"} | ProCredit MK`,
+          path: `/accounts/detailed/${selectedId}`,
+        };
+      }
+      const params = new URLSearchParams({ screen: "accounts-table" });
+      if (filter !== "all") params.set("filter", filter);
+      return {
+        search: `?${params.toString()}`,
+        title: filter === "all" ? "Accounts · Table view | ProCredit MK" : `Accounts · Table · ${filter} | ProCredit MK`,
+        path: filter === "all" ? "/accounts/table" : `/accounts/table/${filter}`,
+      };
+    }
+
+    function trackPageview(route) {
+      document.title = route.title;
+      const page_path = location.pathname + route.search;
+      const page_location = location.origin + page_path;
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "virtualPageview",
+        page_path,
+        page_title: route.title,
+        page_location,
+      });
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "page_view", { page_title: route.title, page_path, page_location });
+      }
+      if (typeof window.hj === "function") {
+        window.hj("stateChange", page_path);
+      }
+      if (typeof window.clarity === "function") {
+        window.clarity("set", "page", page_path);
+      }
+    }
+
+    function syncUrl({ replace = false } = {}) {
+      const route = currentRoute();
+      $("#routeLabel").textContent = route.search;
+      if (applyingUrl) return;
+      const next = location.pathname + route.search;
+      const current = location.pathname + location.search;
+      if (next === current) {
+        document.title = route.title;
+        return;
+      }
+      const state = { view, filter, selectedId };
+      if (replace) history.replaceState(state, route.title, next);
+      else history.pushState(state, route.title, next);
+      trackPageview(route);
+    }
+
+    function applyUrl() {
+      const params = new URLSearchParams(location.search);
+      const screen = params.get("screen") || "accounts-table";
+      const nextFilter = params.get("filter") || "all";
+      const nextAccount = params.get("account");
+
+      if (screen === "cards") {
+        view = "cards";
+      } else if (screen === "accounts-detailed") {
+        view = "detailed";
+        filter = ["all", "current", "saving", "credit"].includes(nextFilter) ? nextFilter : "all";
+        selectedId = acc(nextAccount) ? nextAccount : "acc-current";
+      } else {
+        view = "table";
+        filter = ["all", "current", "saving", "credit"].includes(nextFilter) ? nextFilter : "all";
+      }
+      modal = null;
+    }
 
     function money(str) {
       if (hideBalances) return "••••••";
@@ -664,7 +756,6 @@
     }
 
     function renderTable() {
-      setRoute("/accounts · table");
       $("#contextLabel").textContent = "Accounts";
       const rows = filteredAccounts();
       widget().innerHTML = `
@@ -783,7 +874,6 @@
     }
 
     function renderDetailed() {
-      setRoute("/accounts · detailed");
       $("#contextLabel").textContent = "Accounts";
       const list = filteredAccounts();
       const selected = acc(selectedId) || list[0] || accounts[0];
@@ -834,7 +924,6 @@
     }
 
     function renderCards() {
-      setRoute("/cards");
       $("#contextLabel").textContent = "Cards";
       widget().innerHTML = `
         <div class="widget">
@@ -875,7 +964,7 @@
       });
     }
 
-    function render() {
+    function render({ replaceUrl = false } = {}) {
       if (view === "cards") {
         setActiveNav("cards");
         renderCards();
@@ -887,6 +976,7 @@
         renderTable();
       }
       renderModal();
+      syncUrl({ replace: replaceUrl });
     }
 
     function bind() {
@@ -945,7 +1035,25 @@
       });
     }
 
-    render();
+    $("#copyRoute").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        toast("Screen link copied");
+      } catch {
+        toast(location.href);
+      }
+    });
+
+    window.addEventListener("popstate", () => {
+      applyingUrl = true;
+      applyUrl();
+      render({ replaceUrl: true });
+      applyingUrl = false;
+      trackPageview(currentRoute());
+    });
+
+    applyUrl();
+    render({ replaceUrl: true });
   </script>
 </body>
 </html>
